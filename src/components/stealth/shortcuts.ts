@@ -71,6 +71,7 @@ export function useShortcuts(view: GameView, act: (action: Action) => void, moda
         const number = /^Digit[1-5]$/.test(event.code) ? Number(event.code.at(-1)) : Number(key)
         if (number >= 1 && number <= 5 && Number.isInteger(number)) {
           event.preventDefault()
+          closeOverlays()
           state.selectTheme(themes[number - 1])
         } else if (key === 'g') {
           event.preventDefault(); closeOverlays(); state.selectGame(state.activeGame === 'poker' ? 'blackjack' : 'poker')
@@ -81,7 +82,7 @@ export function useShortcuts(view: GameView, act: (action: Action) => void, moda
         }
         return
       }
-      if (state.privacy || modalOpen || event.ctrlKey || event.metaKey ||
+      if (state.privacy || modalOpen || document.querySelector(':popover-open') || event.ctrlKey || event.metaKey ||
         (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))) return
       const action = actionShortcuts.find(shortcut => shortcut.key === key)?.[state.activeGame]
       if (action && view.actions.includes(action)) { event.preventDefault(); act(action) }

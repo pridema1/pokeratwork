@@ -68,10 +68,10 @@ export function ActionList({ theme, mode, view, act, className = '', size }: Pic
   return <div className={'action-list ' + className}>{actions.map((action, index) => {
     const Icon = actionIcons[action]
     const label = actionLabel(t, mode, theme, action, view.game)
-    const value = (theme === 'sheet' || theme === 'editor') && action === 'call' ? view.call :
-      theme === 'editor' && view.lastBet ? action === 'repeat' ? view.lastBet : action === 'twice' ? view.lastBet * 2 : null : null
+    const value = action === 'call' ? view.call : action === 'repeat' ? view.lastBet :
+      action === 'twice' && view.lastBet !== undefined ? view.lastBet * 2 : undefined
     return <button className={index === 0 ? 'primary-btn' : 'quiet-btn'} type="button" key={action} onClick={() => act(action)} title={label}>
-      <Icon size={size ?? 15} /> <span>{label}</span>{value !== null && <span className="action-value">{quantity(value)}</span>}
+      <Icon size={size ?? 15} /> <span>{label}</span>{value !== undefined && <span className="action-value">{quantity(value)}</span>}
     </button>
   })}</div>
 }

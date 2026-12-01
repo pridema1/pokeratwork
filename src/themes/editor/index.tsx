@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { ChevronDown, Code2, Files, GitBranch, TerminalSquare, X } from 'lucide-react'
 import { cardLabel } from '../../engines/cards'
-import { games, type Action } from '../../store/view'
+import { games, type Action, type GameView } from '../../store/view'
 import { actionLabel } from '../actions'
 import { ActionList, gameOrder, Refs, Timer, type SkinProps } from '../shared'
 import { useLocale } from '../../useLocale'
 
-const gameNames = { poker: 'Poker', blackjack: 'Blackjack' }
 const stages = {
   preflop: 'Pré-flop', flop: 'Flop', turn: 'Turn', river: 'River', showdown: 'Mão concluída',
   insurance: 'Seguro disponível', player: 'Sua vez', dealer: 'Vez da banca', settled: 'Mão concluída',
@@ -15,6 +14,18 @@ const terminalCommands: Record<Action, string> = {
   deal: 'npm run init', check: 'npm test', call: 'git commit', fold: 'git reset', raise: 'npm run build',
   allIn: 'npm run deploy', hit: 'npm i', stand: 'npm run stop', double: 'npm run scale --2x', split: 'git branch split',
   insurance: 'npm run coverage', decline: 'npm run skip', repeat: 'npm run replay', twice: 'npm run replay --2x',
+}
+
+export function terminalAction(input: string, view: Pick<GameView, 'actions' | 'min' | 'max'>, label: (action: Action) => string) {
+  const command = input.trim().replace(/\s+/g, ' ').toLowerCase()
+  const raise = command.match(/^npm run build -- (\d+)$/)
+  if (raise) {
+    const amount = Number(raise[1])
+    return view.actions.includes('raise') && Number.isSafeInteger(amount) && amount >= view.min && amount <= view.max ?
+      { action: 'raise' as const, amount } : undefined
+  }
+  const action = view.actions.find(option => terminalCommands[option] === command || label(option).toLowerCase() === command)
+  return action ? { action, amount: undefined } : undefined
 }
 
 function highlight(line: string) {
@@ -66,7 +77,7 @@ export function Editor({ view, selectGame, mode, privacy, act, notice, workspace
   const [firstLine, ...rest] = json.split('\n')
   const lines = ['// ' + t('Gestão financeira') + ' · ' + context + '.ts', 'export const ' + (isPoker ? 'cashFlow' : 'reconciliation') + ' = ' + firstLine, ...rest]
   if (privacy) lines.push('', 'export const createResponse = () => new Response(', '  JSON.stringify(' + (isPoker ? 'cashFlow' : 'reconciliation') + '),', '  { status: 200, headers: { "Content-Type": "application/json" } }', ')')
-  const names = privacy ? ['cash-flow-api', 'expenses-api'] : ['poker-service', 'blackjack-engine']
+  const names = !privacy && mode === 'readable' ? ['poker-service', 'blackjack-engine'] : ['cash-flow-api', 'expenses-api']
   const label = (action: Action) => actionLabel(t, mode, 'editor', action, view.game)
   let output = t('Digite um comando ou use os botões acima.')
   if (terminalOutput === 'unavailable') output = t('Comando indisponível na revisão atual.')
@@ -77,16 +88,11 @@ export function Editor({ view, selectGame, mode, privacy, act, notice, workspace
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const input = command.trim().replace(/\s+/g, ' ')
-    if (!input) return
-    const raise = input.match(/^npm run build -- (\d+)$/)
-    const normalized = input.toLowerCase()
-    const action = raise && view.actions.includes('raise') ? 'raise' :
-      view.actions.find(option => terminalCommands[option] === input || label(option).toLowerCase() === normalized)
-    if (!action) { setOutput('unavailable'); return }
-    const amount = raise ? Number(raise[1]) : undefined
-    act(action, amount)
-    setOutput({ action, amount })
+    if (!command.trim()) return
+    const entry = terminalAction(command, view, label)
+    if (!entry) { setOutput('unavailable'); return }
+    act(entry.action, entry.amount)
+    setOutput(entry)
     setCommand('')
   }
 
@@ -95,29 +101,28 @@ export function Editor({ view, selectGame, mode, privacy, act, notice, workspace
     <div className="editor-body">
       <aside className="editor-explorer"><h2><Files size={16} /> {t('Explorador').toUpperCase()}</h2><div className="editor-project"><ChevronDown size={14} /> <span>{workspaceName}</span></div>
         {gameOrder.map((game, index) => <div className="editor-folder" key={game}>
-          <button onClick={() => selectGame(game)}><ChevronDown size={13} /> {names[index]}/</button>
+          <div className="editor-folder-name"><ChevronDown size={13} /> {names[index]}/</div>
           <button className={'editor-file ' + (view.game === game ? 'selected' : '')} aria-pressed={view.game === game} onClick={() => selectGame(game)}><b>TS</b> {games[game].code}</button>
         </div>)}
       </aside>
       <div className="editor-main">
         <div className="editor-file-tabs">{gameOrder.map(game => <button type="button" key={game} className={view.game === game ? 'selected' : ''} aria-pressed={view.game === game} onClick={() => selectGame(game)}><b>TS</b>{games[game].code}</button>)}</div>
         <div className="editor-breadcrumb">workspace <span>›</span> {names[Number(!isPoker)]} <span>›</span> {games[view.game].code}</div>
-        {!privacy && <section className="editor-play" aria-label={t('Jogo')}>
+        {!privacy && <section className="editor-play" aria-label={t(mode === 'readable' ? 'Jogo' : 'Controle do ciclo')}>
           <div className="editor-play-head">
-            <div className="editor-game-switch" role="group" aria-label={t('Jogo')}>{gameOrder.map(game =>
-              <button type="button" key={game} aria-pressed={view.game === game} onClick={() => selectGame(game)}>{gameNames[game]}</button>)}</div>
+            <span>{stage}</span>
             <dl className="editor-totals"><div><dt>{t('Saldo')}</dt><dd>{quantity(view.balance)}</dd></div>
               <div><dt>{t(mode === 'readable' ? isPoker ? 'Pote' : 'Aposta' : 'Total alocado')}</dt><dd>{quantity(view.pot)}</dd></div></dl>
           </div>
           <div className="editor-hands">
             {ownHands.length ? ownHands.map((hand, index) => <div key={hand.id} className={hand.kind === 'active' ? 'current-hand' : ''}>
-              <span>{ownHands.length > 1 ? t('Mão {number}', { number: index + 1 }) : t('Suas cartas')}</span>
+              <span>{mode === 'readable' ? ownHands.length > 1 ? t('Mão {number}', { number: index + 1 }) : t('Suas cartas') : hand.label}</span>
               <Refs cards={hand.cards} mode={mode} />{hand.score && <strong>{hand.score}</strong>}
-            </div>) : <div><span>{t('Suas cartas')}</span><Refs cards={[]} mode={mode} /></div>}
-            <div><span>{t(isPoker ? 'Cartas da mesa' : 'Banca')}</span><Refs cards={view.board} mode={mode} hidden={dealer?.hidden ? '•••' : undefined} />
+            </div>) : <div><span>{t(mode === 'readable' ? 'Suas cartas' : 'Minha unidade')}</span><Refs cards={[]} mode={mode} /></div>}
+            <div><span>{t(mode === 'readable' ? isPoker ? 'Cartas da mesa' : 'Banca' : isPoker ? 'Referências do ciclo' : 'Meta / Referência')}</span><Refs cards={view.board} mode={mode} hidden={dealer?.hidden ? '[REDACTED]' : undefined} />
               {dealer?.score && !dealer.hidden && <strong>{dealer.score}</strong>}</div>
           </div>
-          <div className="editor-turn"><span>{stage}</span>
+          <div className="editor-turn game-toolbar">
             {view.actions.length > 0 && <ActionList theme="editor" mode={mode} view={view} act={act} />}
             {!waiting && isPoker && view.stage !== 'showdown' && !view.actions.length &&
               <span>{t(mode === 'readable' ? 'Aguardando sua vez' : 'Sincronizando registros')}</span>}
@@ -128,7 +133,7 @@ export function Editor({ view, selectGame, mode, privacy, act, notice, workspace
         <div className="code-scroll" tabIndex={0} aria-label={t('Código do arquivo')}><pre>{lines.map((line, index) => <code className={line.startsWith('//') ? 'comment' : ''} key={index}><span className="line-number">{index + 1}</span>{highlight(line)}</code>)}</pre></div>
         {terminal && <div className="editor-terminal"><div className="terminal-title"><span>TERMINAL</span><button className="icon-btn" aria-label={t('Fechar terminal')} onClick={() => setTerminal(false)}><X size={15} /></button></div>
           {privacy ? <pre>✓ {t('exportação verificada')} · finance-api</pre> : <><pre>{output}</pre>
-            <form onSubmit={submit}><label htmlFor="terminal-command">workspace $</label><input id="terminal-command" autoComplete="off" value={command} onChange={event => setCommand(event.target.value)} /></form></>}
+            <form onSubmit={submit}><label htmlFor="terminal-command">workspace $</label><input id="terminal-command" aria-label={t('Comando do terminal')} autoFocus autoComplete="off" spellCheck={false} value={command} onChange={event => setCommand(event.target.value)} /></form></>}
         </div>}
       </div>
     </div>

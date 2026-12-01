@@ -1,140 +1,151 @@
-import { useState } from 'react'
-import { Activity as ActivityIcon, AlignLeft, Bold, ChevronDown, Clipboard, Database, FileSpreadsheet, Grid2X2, Italic, ListFilter, MoreHorizontal, Plus, Redo2, Table2, Underline, Undo2, Wallet, X } from 'lucide-react'
-import { games } from '../../store/view'
-import { projectNames } from '../../components/stealth/cover'
-import { ActionList, Activity, Avatar, Badge, counter, EmptyRecord, GameTabs, Refs, Timer, type SkinProps } from '../shared'
+import { useState, type KeyboardEvent } from 'react'
+import {
+  AlignCenter, AlignLeft, AlignRight, Bold, ChartNoAxesColumn, ChevronDown,
+  Filter, Grid2X2, Italic, Link, LockKeyhole, MessageSquare, Paintbrush,
+  Printer, Redo2, Search, Sigma, Star, Strikethrough, Undo2, Video,
+} from 'lucide-react'
+import { ActionList, GameTabs, Refs, Timer, type SkinProps } from '../shared'
 import { useLocale } from '../../useLocale'
 
+const columns = Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index))
+const rowCount = 32
+const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as const
+const menuItems = ['Arquivos', 'Editar', 'Ver', 'Inserir', 'Formatar', 'Dados', 'Ferramentas', 'Extensões', 'Ajuda']
+
 export function Sheet({ view, selectGame, mode, privacy, act, notice }: SkinProps) {
-  const { t, money, language } = useLocale()
-  const [cell, setCell] = useState('')
-  const [activityFilter, setActivityFilter] = useState(false)
-  const [showTools, setShowTools] = useState(false)
-  const blackjack = view.game === 'blackjack' && !privacy
-  const rowNumber = Math.max(0, view.rows.findIndex(row => row.local)) + 2
-  const referenceColumn = blackjack ? 'H' : 'D'
-  const activeCell = cell || (view.rows.length ? referenceColumn + rowNumber : 'A1')
-  const selectedRow = view.rows[Number(activeCell.slice(1)) - 2]
-  const selectedColumn = activeCell[0]
-  const selectedNumber = activeCell.slice(1)
-  let formula = selectedRow?.label ?? (blackjack ? '=SOMA(B2:B6)' : '=SOMA(C2:C6)')
-  if (selectedRow && selectedColumn === referenceColumn) {
-    formula = blackjack ? selectedRow.hidden ? '#OCULTO' : '=SOMA(C' + selectedNumber + ':G' + selectedNumber + ')' : '=CONCAT(REF_' + selectedNumber + ')'
-  } else if (selectedRow && selectedColumn === 'B') {
-    formula = blackjack ? '=ALOCADO(' + selectedNumber + ')' : '=SALDO(' + selectedNumber + ')'
-  } else if (selectedRow && !blackjack && selectedColumn === 'C') {
-    formula = '=SOMA(C2:C' + selectedNumber + ')'
+  const { money, t } = useLocale()
+  const [activeCell, setActiveCell] = useState('A1')
+  const activeRow = Number(activeCell.slice(1))
+  const activeColumn = activeCell[0]
+  const lastDataRow = view.rows.length + 1
+  const summaryRow = lastDataRow + 2
+  const title = t(view.game === 'poker' ? 'Orçamento_Q4.xlsx' : 'Despesas_Q4.xlsx')
+
+  function moveSelection(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(directions, event.key)) return
+    const [columnStep, rowStep] = directions[event.key as keyof typeof directions]
+    const columnIndex = Math.max(0, Math.min(columns.length - 1, columns.indexOf(activeColumn) + columnStep))
+    const nextRow = Math.max(1, Math.min(rowCount, activeRow + rowStep))
+    event.preventDefault()
+    const next = event.currentTarget.querySelector<HTMLButtonElement>(`[data-cell="${columns[columnIndex]}${nextRow}"]`)
+    next?.focus()
+    next?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
-  const displayFormula = t(formula).replace(/^=([A-Z]+)\(/, (_, keyword: string) => '=' + t(keyword) + '(')
-  const labels = blackjack ? ['Registro', 'Alocado', 'Ref. 1', 'Ref. 2', 'Ref. 3', 'Ref. 4', 'Ref. 5+', 'Índice', 'Status'] :
-    ['Centro de custo', privacy ? 'Orçado' : 'Saldo', privacy ? 'Executado' : 'Alocado', 'Referências', 'Status']
-  const selectedTools = showTools ? 'Dados' : 'Página inicial'
-  const portfolio = privacy ? projectNames[view.game] : games[view.game].short
-  const localHands = blackjack ? view.rows.filter(row => row.local) : []
 
-  return <div className="sheet-page">
-    <div className="metrics">
-      {[
-        { icon: Wallet, tone: 'blue', name: privacy ? 'Orçamento previsto' : 'Saldo da unidade', value: money(view.balance), meta: privacy ? 'Orçamento trimestral' : 'Créditos compartilhados' },
-        { icon: Database, tone: 'teal', name: privacy ? 'Despesas registradas' : 'Total alocado', value: money(view.pot), meta: privacy ? 'Despesas acumuladas' : 'No ciclo atual' },
-        { icon: LayersMetric, tone: 'purple', name: 'Fase do processo', value: view.phase, meta: view.number ? t('Ciclo {number}', { number: counter(view.number) }) : t('Novo ciclo') },
-      ].map(item => <div className="metric-card" key={item.name}>
-        <div className={'metric-icon ' + item.tone}><item.icon size={20} strokeWidth={1.8} /></div>
-        <div className="metric-copy"><p>{t(item.name)}</p><strong>{item.value}</strong><small>{t(item.meta)}</small></div>
-      </div>)}
+  function cellValue(rowNumber: number, columnNumber: number) {
+    const headings = privacy ? ['Centro de custo', 'Orçado', 'Executado', 'Descrição', 'Status'] : view.game === 'poker' ?
+      ['Centro de custo', 'Saldo', 'Alocado', 'Referências', 'Status'] :
+      ['Registro', 'Alocado', 'Ref. 1', 'Ref. 2', 'Ref. 3', 'Ref. 4', 'Ref. 5+', 'Índice', 'Status']
+    if (rowNumber === 1) return headings[columnNumber] && <strong>{t(headings[columnNumber])}</strong>
+    if (rowNumber === summaryRow) {
+      if (columnNumber === 0) return <strong>{t(privacy ? 'Total' : view.game === 'poker' ? 'Total alocado' : 'Saldo disponível')}</strong>
+      if (columnNumber === 1) return money(privacy || view.game === 'blackjack' ? view.balance : view.pot)
+      if (privacy && columnNumber === 2) return money(view.pot)
+    }
+    if (!privacy && view.game === 'poker' && rowNumber === summaryRow + 1) {
+      if (columnNumber === 0) return <strong>{t('Referências do ciclo')}</strong>
+      if (columnNumber === 1) return <Refs cards={view.board} mode={mode} />
+    }
+    const row = view.rows[rowNumber - 2]
+    if (!row) return null
+    if (view.game === 'poker' || privacy) {
+      if (columnNumber === 0) return <strong>{row.label}</strong>
+      if (columnNumber === 1) return row.balance === null ? '—' : money(row.balance)
+      if (columnNumber === 2) return row.bet ? money(row.bet) : '—'
+      if (columnNumber === 3) return privacy ? row.detail : <Refs cards={row.cards} mode={mode} hidden={row.hidden ? t('#OCULTO') : undefined} />
+      if (columnNumber === 4) return <span className={'gs-status ' + row.kind}>{row.status}</span>
+      return null
+    }
+    if (columnNumber === 0) return <strong>{row.label}</strong>
+    if (columnNumber === 1) return row.bet ? money(row.bet) : '—'
+    if (columnNumber >= 2 && columnNumber < 7) return <Refs cards={row.cards.slice(columnNumber - 2, columnNumber === 6 ? undefined : columnNumber - 1)} mode={mode} hidden={row.hidden && columnNumber === 3 ? t('#OCULTO') : undefined} />
+    if (columnNumber === 7) return row.score ?? '—'
+    if (columnNumber === 8) return <span className={'gs-status ' + row.kind}>{row.status}</span>
+    return null
+  }
+  return <section className="gs-app" aria-label={t('Planilha')}>
+    <header className="gs-titlebar" inert>
+      <div className="gs-file">
+        <span className="gs-logo"><Grid2X2 size={18} /></span>
+        <span className="gs-title">{title}</span>
+        <button className="gs-icon-btn" aria-label="Adicionar estrela"><Star size={18} /></button>
+        <button className="gs-icon-btn gs-cloud" aria-label="Status salvo"><span>✓</span></button>
+      </div>
+      <div className="gs-head-actions">
+        <button className="gs-icon-btn" aria-label="Comentários"><MessageSquare size={21} /></button>
+        <button className="gs-icon-btn" aria-label="Videochamada"><Video size={21} /><ChevronDown size={13} /></button>
+        <button className="gs-share"><LockKeyhole size={16} />{t('Compartilhar')}<ChevronDown size={14} /></button>
+        <button className="gs-avatar" aria-label="Perfil">J</button>
+      </div>
+    </header>
+    <nav className="gs-menu-row" inert>
+      {menuItems.map(item => <button key={item}>{t(item)}</button>)}
+    </nav>
+    <div className="gs-toolbar" inert>
+      <button className="gs-search"><Search size={17} />{t('Menus')}</button>
+      <i />
+      <button aria-label="Desfazer"><Undo2 /></button><button aria-label="Refazer"><Redo2 /></button>
+      <button aria-label="Imprimir"><Printer /></button><button aria-label="Pincel de formatação"><Paintbrush /></button>
+      <i />
+      <button className="gs-select">100%<ChevronDown /></button><i />
+      <button className="gs-format">R$</button><button>%</button><button className="gs-format">.0<sup>−</sup></button><button className="gs-format">.0<sup>+</sup></button><button className="gs-format">123</button>
+      <i />
+      <button className="gs-select gs-style">{t('Padrão…')}<ChevronDown /></button><i />
+      <button aria-label="Diminuir fonte">−</button><button className="gs-font-size">10</button><button aria-label="Aumentar fonte">＋</button>
+      <i />
+      <button aria-label="Negrito"><Bold /></button><button aria-label="Itálico"><Italic /></button><button aria-label="Tachado"><Strikethrough /></button>
+      <button className="gs-underlined">A</button><button aria-label="Cor de preenchimento">▰</button>
+      <i />
+      <button aria-label="Bordas"><Grid2X2 /></button><button aria-label="Mesclar células">◫</button>
+      <i />
+      <button aria-label="Alinhar à esquerda"><AlignLeft /></button><button aria-label="Alinhar ao centro"><AlignCenter /></button><button aria-label="Alinhar à direita"><AlignRight /></button>
+      <button aria-label="Inserir link"><Link /></button><button aria-label="Inserir gráfico"><ChartNoAxesColumn /></button><button aria-label="Criar filtro"><Filter /></button>
+      <button aria-label="Funções"><Sigma /></button>
+      <button className="gs-collapse" aria-label="Recolher barra"><ChevronDown /></button>
     </div>
-
-    <div className="sheet-layout">
-      <section className="sheet-window" aria-label={t(portfolio)}>
-        <div className="sheet-caption">
-          <div className="caption-icon"><FileSpreadsheet size={17} /></div>
-          <div><h2>{t(view.game === 'blackjack' ? 'Despesas_Q4.xlsx' : 'Orçamento_Q4.xlsx')}</h2><p>{t('Pasta de trabalho')}</p></div>
-          <button className="icon-btn caption-more" type="button" aria-label={t('Alternar ferramentas da pasta')} onClick={() => setShowTools(value => !value)}><MoreHorizontal size={20} /></button>
-        </div>
-        <div className="ribbon-tabs"><button className={selectedTools === 'Página inicial' ? 'selected' : ''} onClick={() => setShowTools(false)}>{t('Página inicial')}</button><button className={showTools ? 'selected' : ''} onClick={() => setShowTools(true)}>{t('Dados')}</button></div>
-        <div className="ribbon">
-          {showTools ? <><button title={t('Controle de centros de custo')} onClick={() => setCell('A1')}><Table2 size={16} /></button><button title={t('Filtrar atividade')} onClick={() => setActivityFilter(value => !value)}><ListFilter size={17} /></button>
-            {!privacy && <ActionList theme="sheet" mode={mode} view={view} act={act} className="ribbon-actions" />}</> :
-            <><div><button title={t('Selecionar primeira célula')} onClick={() => setCell('A1')}><Undo2 size={16} /></button><button title={t('Selecionar referência')} onClick={() => setCell(referenceColumn + rowNumber)}><Redo2 size={16} /></button></div>
-            <div><button title={t('Selecionar fórmula')} onClick={() => setCell('C' + rowNumber)}><Clipboard size={16} /></button></div>
-            <div><span className="font-control">Inter <ChevronDown size={12} /></span><span className="font-size">11</span></div>
-            <div><button title={t('Selecionar centro de custo')} onClick={() => setCell('A' + rowNumber)}><Bold size={15} /></button><button title={t('Selecionar saldo ou alocação')} onClick={() => setCell('B' + rowNumber)}><Italic size={15} /></button><button title={t('Selecionar valor ou índice')} onClick={() => setCell((blackjack ? 'H' : 'C') + rowNumber)}><Underline size={15} /></button></div>
-            <div><button title={t('Selecionar coluna de status')} onClick={() => setCell((blackjack ? 'I' : 'E') + rowNumber)}><AlignLeft size={16} /></button><button title={t('Alternar dados')} onClick={() => setShowTools(true)}><Grid2X2 size={15} /></button></div></>}
-        </div>
-        <div className="formula"><span className="cell-name">{activeCell}<ChevronDown size={11} /></span><span className="fx">ƒx</span><code>{displayFormula}</code>{cell && <button className="icon-btn" aria-label={t('Limpar seleção')} onClick={() => setCell('')}><X size={14} /></button>}</div>
-        <div className="spreadsheet-scroll">
-          <table className={'work-grid' + (blackjack ? ' blackjack-grid' : '')}>
-            <colgroup><col className="col-gutter" /><col className="col-name" /><col className="col-num" />
-              {blackjack ? <><col className="col-single-ref" span={5} /><col className="col-score" /></> : <><col className="col-num" /><col className="col-ref" /></>}
-              <col /></colgroup>
-            <thead><tr className="col-letters"><th><span className="corner" /></th>{labels.map((_, index) => {
-              const letter = String.fromCharCode(65 + index)
-              return <th key={letter} className={activeCell.startsWith(letter) ? 'selected-axis' : ''}>{letter}</th>
-            })}</tr>
-              <tr className="field-head"><th className="rownum">1</th>{labels.map(label => <th key={label} scope="col">{t(label)}</th>)}</tr>
-            </thead>
-            <tbody>
-              {view.rows.map((row, index) => {
-                const number = index + 2
-                const name = <div className="row-name"><Avatar row={row} /><span><strong>{row.label}</strong><small>{row.detail}</small></span></div>
-                const bet = row.bet ? money(row.bet) : '—'
-                const status = <Badge label={row.status} kind={row.kind} />
-                const contents = blackjack ? [
-                  name, bet, ...Array.from({ length: 5 }, (_, slot) =>
-                    <Refs cards={row.cards.slice(slot, slot === 4 ? undefined : slot + 1)} mode={mode} hidden={row.hidden && slot === 1 ? t('#OCULTO') : undefined} />),
-                  row.score ?? '—', status,
-                ] : [
-                  name,
-                  row.balance === null ? '—' : money(row.balance),
-                  bet,
-                  privacy ? 'LAN-' + String(2401 + index) : <Refs cards={row.cards} mode={mode} hidden={row.hidden ? '•••' : undefined} />,
-                  status,
-                ]
-                return <tr key={row.id} className={row.local ? 'local-row' : ''}><th scope="row" className={'rownum ' + (Number(activeCell.slice(1)) === number ? 'selected-axis' : '')}>{number}</th>
-                  {contents.map((content, column) => {
-                    const address = String.fromCharCode(65 + column) + number
-                    return <td key={address} className={activeCell === address ? 'selected-cell' : ''}><button className="cell-content" type="button" aria-label={address + ' · ' + t(labels[column]) + ' · ' + row.label} onClick={() => setCell(address)}>{content}</button></td>
-                  })}
-                </tr>
-              })}
-              {!view.rows.length && <tr><th className="rownum">2</th><td colSpan={labels.length}><EmptyRecord>{!view.actions.length ? view.phase : t('Abra um ciclo para iniciar os registros.')}</EmptyRecord></td></tr>}
-              {Array.from({ length: view.rows.length ? 2 : 3 }, (_, index) => <tr className="blank-row" key={index}><th className="rownum">{view.rows.length + index + 2 + Number(!view.rows.length)}</th>{labels.map(label => <td key={label} />)}</tr>)}
-            </tbody>
-          </table>
-        </div>
-        <footer className="sheet-foot"><button className="icon-btn" aria-label={t('Alternar aba')} onClick={() => selectGame(view.game === 'poker' ? 'blackjack' : 'poker')}><Plus size={17} /></button>
-          <GameTabs view={view} selectGame={selectGame} privacy={privacy} /><span className="sheet-zoom">100%</span>
-        </footer>
-      </section>
-
-      <aside className="sheet-side">
-        <section className="side-card cycle-card">
-          <div className="side-head"><div className="side-icon"><Table2 size={17} /></div><h2>{t('Controle do ciclo')}</h2><span className="cycle-num">{counter(view.number)}</span></div>
-          <div className="cycle-body">
-            <div className="context-label">{t(privacy ? 'Período de referência' : blackjack ? 'Referência publicada' : 'Referências do ciclo')}</div>
-            {privacy ? <code className="context-box">{language === 'pt' ? '01/11/2026 – 30/11/2026' : 'Nov 1–30, 2026'}</code> : <div className="context-box">
-              {view.board.length ? <Refs cards={view.board} mode={mode} hidden={blackjack && view.rows[0]?.hidden ? t('#OCULTO') : undefined} /> : <span className="muted">{t('Aguardando publicação')}</span>}
-            </div>}
-            {!!localHands.length && <dl className="hand-summary">{localHands.map(row => <div key={row.id}><dt>{row.label}</dt><dd>{row.score}</dd></div>)}</dl>}
-            {view.result && <p className="reaction" role="status">{view.result}</p>}
-            {!privacy && <>
-              <Timer deadline={view.deadline} />
-              <ActionList theme="sheet" mode={mode} view={view} act={act} />
-              {!view.actions.length && <span className="pending"><span /> {view.phase.startsWith(t('Aguardando')) ? view.phase : t('Sincronizando registros')}</span>}
-              {notice && <p className="notice" role="status">{notice}</p>}
-            </>}
+    <div className="gs-game-actions" hidden={privacy}>
+      <div className="game-toolbar">
+        <Timer deadline={view.deadline} />
+        <ActionList theme="sheet" mode={mode} view={view} act={act} />
+        {!view.actions.length && <span className="muted">{view.phase}</span>}
+      </div>
+      {(notice || view.result) && <p className="notice" role="status">{notice || view.result}</p>}
+    </div>
+    <div className="gs-formula">
+      <span className="gs-name-box">{activeCell}</span>
+      <span className="gs-fx">ƒx</span>
+      <div className="gs-formula-input">{privacy && activeRow === summaryRow && (activeColumn === 'B' || activeColumn === 'C') ?
+        `=${t('SOMA')}(${activeColumn}2:${activeColumn}${lastDataRow})` : cellValue(activeRow, columns.indexOf(activeColumn))}</div>
+    </div>
+    <div className="gs-sheet-area">
+      <div className="gs-grid-scroll">
+        <div className="gs-grid" role="grid" aria-label={t('Células da planilha')} onKeyDown={moveSelection}>
+          <div className="gs-grid-row" role="row">
+            <div className="gs-corner" role="columnheader" />
+            {columns.map(column => <div role="columnheader" key={column} className={'gs-column-head' + (column === activeColumn ? ' gs-axis-selected' : '')}>{column}</div>)}
           </div>
-        </section>
-        <section className="side-card">
-          <div className="side-head"><div className="side-icon"><ActivityIcon size={17} /></div><h2>{t('Atividade recente')}</h2>
-            <button className={'icon-btn side-more ' + (activityFilter ? 'active-filter' : '')} aria-label={t('Alternar quantidade de eventos')} aria-pressed={activityFilter} onClick={() => setActivityFilter(value => !value)}><ListFilter size={17} /></button></div>
-          <Activity events={view.events} limit={activityFilter ? 8 : 3} />
-        </section>
-      </aside>
+          {Array.from({ length: rowCount }, (_, rowIndex) => {
+            const row = rowIndex + 1
+            return <div className="gs-grid-row" role="row" key={row}>
+              <div className={'gs-row-head' + (row === activeRow ? ' gs-axis-selected' : '')} role="rowheader">{row}</div>
+              {columns.map((column, columnIndex) => <button
+                type="button"
+                key={column}
+                role="gridcell"
+                data-cell={column + row}
+                title={column + row}
+                tabIndex={activeCell === column + row ? 0 : -1}
+                aria-selected={activeCell === column + row}
+                onFocus={() => setActiveCell(column + row)}
+                className={'gs-cell' + (activeCell === column + row ? ' gs-active-cell' : '')}
+              >{cellValue(row, columnIndex)}</button>)}
+            </div>
+          })}
+        </div>
+      </div>
     </div>
-  </div>
-}
-
-function LayersMetric({ size, strokeWidth }: { size: number; strokeWidth: number }) {
-  return <Table2 size={size} strokeWidth={strokeWidth} />
+    <footer className="gs-sheet-tabs">
+      <GameTabs view={view} selectGame={selectGame} privacy={privacy} />
+    </footer>
+  </section>
 }

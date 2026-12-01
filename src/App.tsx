@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, ChevronDown, CircleHelp, Code2, FileSpreadsheet, FileText, Languages, Mail as MailIcon, MessageSquare, Moon, Pencil, Shield, Users, Wallet } from 'lucide-react'
+import { Check, ChevronDown, CircleHelp, Code2, FileSpreadsheet, FileText, Languages, Mail as MailIcon, MessageSquare, Moon, Pencil, Shield, Users, Wallet, PanelsTopLeft } from 'lucide-react'
 import { APP_NAME_LIMIT, DEFAULT_APP_NAME, MAX_TOP_UP, selectView, useWorkspace, themes } from './store'
 import type { Action } from './store/view'
 import type { CardMode } from './engines/cards'
@@ -25,7 +25,7 @@ export function App() {
   const state = useWorkspace()
   const { t, money, quantity, language } = useLocale()
   const { theme, activeGame, cardMode, appName, darkMode, privacy, help, room, roomDialog,
-    selectGame, selectTheme, setCardMode, setAppName, setLanguage, addFunds, toggleDarkMode, toggleHelp, showRooms, tick } = state
+    selectGame, selectTheme, setCardMode, setAppName, setLanguage, addFunds, toggleDarkMode, togglePrivacy, toggleHelp, showRooms, tick } = state
   const view = localizeView(privacy ? coverView(activeGame) : selectView(state), language, !privacy && room?.game === activeGame)
   const menu = useRef<HTMLDivElement>(null)
   const [nameDraft, setNameDraft] = useState<string | null>(null)
@@ -53,7 +53,7 @@ export function App() {
   const minimum = topUp ? 1 : view.min
   const maximum = topUp ? MAX_TOP_UP : view.max
   const legend = useShortcuts(view, act, amountOpen || nameDraft !== null || help || roomDialog, closeOverlays)
-  const displayName = privacy ? t('Área de trabalho') : appName
+  const displayName = privacy || (appName === DEFAULT_APP_NAME && cardMode !== 'readable') ? t('Área de trabalho') : appName
   useTabIdentity(displayName)
   useEffect(() => {
     const interval = window.setInterval(tick, 160)
@@ -86,7 +86,7 @@ export function App() {
 
   return <div className="workspace" data-color-scheme={darkMode ? 'dark' : 'light'}>
     <header className="topbar">
-      <button type="button" className="workspace-trigger" popoverTarget="workspace-menu" title={t('Exibição e preferências')}>
+      <button type="button" className="workspace-trigger" popoverTarget="workspace-menu" title={t('Exibição e preferências')} aria-label={t('Exibição e preferências')}>
         <span>{displayName}</span><ChevronDown size={14} />
       </button>
       <div id="workspace-menu" className="workspace-menu" popover="auto" ref={menu} aria-label={t('Exibição e preferências')}>
@@ -97,6 +97,9 @@ export function App() {
           </button>
         })}</div>
         <div className="menu-group" role="group" aria-label={t('Preferências')}>
+          <button type="button" onClick={() => { closeOverlays(); togglePrivacy() }}>
+            <PanelsTopLeft size={16} /><span>{t(privacy ? 'Retomar sessão' : 'Exibir exemplo de trabalho')}</span>
+          </button>
           <button type="button" aria-pressed={darkMode} onClick={() => choose(toggleDarkMode)}>
             <Moon size={16} /><span>{t('Modo escuro')}</span>{darkMode && <Check size={15} className="menu-check" />}
           </button>
@@ -122,7 +125,7 @@ export function App() {
       </div>
     </header>
     <main className="workspace-content" aria-label={t(skinNames[theme])}>
-      <Skin key={theme + ':' + activeGame + ':' + privacy} view={view} mode={cardMode} privacy={privacy} workspaceName={displayName} notice={t(state.notice)} selectGame={selectGame} act={act} />
+      <Skin key={theme + ':' + activeGame + ':' + privacy} view={view} mode={cardMode} privacy={privacy} workspaceName={displayName} notice={privacy ? '' : t(state.notice)} selectGame={selectGame} act={act} />
     </main>
     {!!receipt && !privacy && <p className="balance-toast" role="status"><Check size={16} /> {t('{amount} créditos adicionados', { amount: quantity(receipt) })}</p>}
     {legend && !privacy && <aside className="legend" aria-label={t('Legenda de referências')}><strong>{t('Referências')}</strong>
