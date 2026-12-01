@@ -16,7 +16,10 @@ const officeLabels: Record<Action, string> = {
 }
 
 const corporateLabels: Record<Theme, Partial<Record<Action, string>>> = {
-  sheet: { check: 'Validar linha', call: 'Conciliar valor', fold: 'Arquivar linha', allIn: 'Alocar saldo integral' },
+  sheet: {
+    deal: 'Abrir registro', check: 'Validar linha', call: 'Conciliar valor', fold: 'Arquivar linha', allIn: 'Alocar saldo integral',
+    hit: 'Inserir lançamento', stand: 'Fechar registro', repeat: 'Repetir lançamento',
+  },
   editor: {
     deal: 'Iniciar processo', check: 'Validar alterações', call: 'Confirmar alteração', raise: 'Expandir escopo',
     fold: 'Descartar alterações', allIn: 'Alocar saldo integral', hit: 'Adicionar item', stand: 'Finalizar revisão',

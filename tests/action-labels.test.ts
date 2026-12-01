@@ -26,6 +26,8 @@ test('adapta os comandos dos dois jogos aos três modos e às cinco telas', () =
     }
   }
   const { t: pt } = locales.pt
+  assert.equal(actionLabel(t, 'discreet', 'sheet', 'deal', 'blackjack'), 'Open reconciliation')
+  assert.equal(actionLabel(t, 'corporate', 'sheet', 'deal', 'blackjack'), 'Open entry')
   assert.equal(actionLabel(pt, 'discreet', 'editor', 'call', 'poker'), 'Confirmar valor')
   assert.equal(actionLabel(pt, 'corporate', 'editor', 'call', 'poker'), 'Confirmar alteração')
   assert.equal(actionLabel(pt, 'corporate', 'mail', 'call', 'poker'), 'Responder')
