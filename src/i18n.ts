@@ -8,7 +8,7 @@ const english: Readonly<Record<string, string>> = {
   Referências: 'References', 'Codificação das referências': 'Reference format',
   Legível: 'Readable', Discreta: 'Discreet', Corporativa: 'Corporate',
   Sessão: 'Session', Pasta: 'Folder', Compartilhar: 'Share', Atalhos: 'Shortcuts',
-  'Área de trabalho': 'Workspace', Planilha: 'Spreadsheet', Editor: 'Code editor', Assistente: 'Assistant',
+  'Área de trabalho': 'Workspace', Planilha: 'Spreadsheet', Editor: 'Code editor',
   Documento: 'Document', 'E-mail': 'Email', 'Legenda de referências': 'Reference key',
   Espadas: 'Spades', Copas: 'Hearts', Ouros: 'Diamonds', Paus: 'Clubs',
   'Nome do aplicativo': 'App name', Salvar: 'Save', Fechar: 'Close', Confirmar: 'Confirm',
@@ -74,8 +74,8 @@ const english: Readonly<Record<string, string>> = {
   'Compare os registros realizados com a referência da controladoria.': 'Compare actuals with the controller’s reference.',
   'Revise as alocações por centro de custo e organize as referências do ciclo.': 'Review cost center allocations and organize the cycle references.',
   'Selecione uma sugestão disponível para atualizar a análise.': 'Select an available suggestion to update the analysis.',
-  Conversas: 'Conversations', 'Workspace financeiro': 'Finance workspace',
-  'Assistente de operações': 'Operations assistant', 'Aguardando o primeiro registro da análise.': 'Waiting for the first entry.',
+  Conversas: 'Conversations', Simulação: 'Simulation', Você: 'You', 'Dados da análise': 'Analysis data',
+  'Aguardando o primeiro registro da análise.': 'Waiting for the first entry.',
   'O consolidado soma {total} em despesas executadas. Comercial segue em revisão e Administrativo aguarda o próximo lançamento.':
     'Actual expenses total {total}. Sales is still under review and Administration is waiting for the next entry.',
   'A fase atual é {phase}. O total registrado é {total} e o saldo disponível é {balance}.':
@@ -108,10 +108,8 @@ const english: Readonly<Record<string, string>> = {
   'Segue a atualização consolidada. Fase atual: {phase}. Total registrado: {total}. Saldo disponível: {balance}.':
     'Here is the consolidated update. Current stage: {phase}. Recorded total: {total}. Available balance: {balance}.',
 
-  'Análise de Mercado · Assistente': 'Market Analysis · Assistant', 'Auditoria de Métricas · Assistente': 'Metrics Audit · Assistant',
   'Relatório Trimestral · Documentos': 'Quarterly Report · Documents', 'Ata de Conciliação · Documentos': 'Reconciliation Minutes · Documents',
   'Caixa de Entrada · Correio': 'Inbox · Mail', 'Aprovações · Correio': 'Approvals · Mail',
-  'Relatório de Liquidez · Assistente': 'Liquidity Report · Assistant', 'Revisão de Despesas · Assistente': 'Expense Review · Assistant',
   'Despesas Consolidadas · Documentos': 'Consolidated Expenses · Documents', 'Fechamento Mensal · Correio': 'Month-end close · Mail',
 
   'Explorador': 'Explorer', 'Gestão financeira': 'Financial management',

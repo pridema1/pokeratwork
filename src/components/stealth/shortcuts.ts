@@ -4,7 +4,7 @@ import { cardLabel } from '../../engines/cards'
 import type { Action, Game, GameView } from '../../store/view'
 import { useLocale } from '../../useLocale'
 
-export const skinNames: Record<Theme, string> = { sheet: 'Planilha', editor: 'Editor', chat: 'Assistente', document: 'Documento', mail: 'E-mail' }
+export const skinNames: Record<Theme, string> = { sheet: 'Planilha', editor: 'Editor', chat: 'Claude', document: 'Documento', mail: 'E-mail' }
 export const actionShortcuts: ReadonlyArray<{ key: string } & Record<Game, Action>> = [
   { key: 'h', poker: 'check', blackjack: 'hit' },
   { key: 's', poker: 'fold', blackjack: 'stand' },
@@ -14,11 +14,11 @@ export const actionShortcuts: ReadonlyArray<{ key: string } & Record<Game, Actio
 const titleFor: Record<Theme, [string, string]> = {
   sheet: ['Orçamento_Q4.xlsx', 'Despesas_Q4.xlsx'],
   editor: ['cash-flow.ts', 'reconciliation.ts'],
-  chat: ['Análise de Mercado · Assistente', 'Auditoria de Métricas · Assistente'],
+  chat: ['Análise de Mercado', 'Auditoria de Métricas'],
   document: ['Relatório Trimestral · Documentos', 'Ata de Conciliação · Documentos'],
   mail: ['Caixa de Entrada · Correio', 'Aprovações · Correio'],
 }
-const colorFor = { sheet: '#178763', editor: '#427dcc', chat: '#258479', document: '#456fcc', mail: '#6260cb' }
+const colorFor = { sheet: '#178763', editor: '#427dcc', chat: '#5d5185', document: '#456fcc', mail: '#6260cb' }
 const faviconPaths = {
   sheet: 'M6 6h12v12H6z M6 10h12 M10 6v12 M6 14h12',
   editor: 'm9 8-4 4 4 4 m6-8 4 4-4 4',
@@ -33,13 +33,13 @@ export function useTabIdentity(workspaceName: string) {
   useEffect(() => {
     const index = activeGame === 'poker' ? 0 : 1
     const coverTitles: Partial<Record<Theme, [string, string]>> = {
-      chat: ['Relatório de Liquidez · Assistente', 'Revisão de Despesas · Assistente'],
+      chat: ['Relatório de Liquidez', 'Revisão de Despesas'],
       document: ['Relatório Trimestral · Documentos', 'Despesas Consolidadas · Documentos'],
       mail: ['Caixa de Entrada · Correio', 'Fechamento Mensal · Correio'],
     }
     const title = t(((privacy ? coverTitles[theme] : undefined) ?? titleFor[theme])[index])
     document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
-    document.title = theme === 'editor' ? title + ' · ' + workspaceName : title
+    document.title = theme === 'editor' ? title + ' · ' + workspaceName : theme === 'chat' ? title + ' · Claude' : title
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
     if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.append(link) }
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="' + colorFor[theme] +
